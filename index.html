@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>素数大百科 | Prime Encyclopedia</title>
+
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #050510;
+            --card-bg: rgba(20, 25, 40, 0.6);
+            --card-border: rgba(100, 116, 139, 0.2);
+            --primary: #8b5cf6;
+            --secondary: #06b6d4;
+            --accent: #f43f5e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --glass-blur: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(139, 92, 246, 0.15) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(6, 182, 212, 0.15) 0%, transparent 20%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            animation: fadeInDown 0.8s ease-out;
+            width: 100%;
+            position: relative;
+        }
+
+        .lang-switch {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .lang-switch:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--text-main) 30%, var(--primary) 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.05em;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .input-container {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            gap: 10px;
+            background: var(--card-bg);
+            padding: 10px;
+            border-radius: 16px;
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(var(--glass-blur));
+            margin-bottom: 3rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            animation: fadeInUp 0.8s ease-out 0.2s backwards;
+        }
+
+        input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.5rem;
+            padding: 0.5rem 1rem;
+            outline: none;
+        }
+
+        button.analyze-btn {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            padding: 0 2rem;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+            font-size: 1.1rem;
+        }
+
+        button.analyze-btn:hover {
+            opacity: 0.9;
+            transform: scale(1.02);
+        }
+
+        button.analyze-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Results Area */
+        #result-status {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 2rem;
+            text-align: center;
+            min-height: 2.5rem;
+            animation: fadeIn 0.5s ease;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .is-prime {
+            color: #4ade80;
+            text-shadow: 0 0 20px rgba(74, 222, 128, 0.4);
+        }
+
+        .not-prime {
+            color: #f43f5e;
+            text-shadow: 0 0 20px rgba(244, 63, 94, 0.4);
+        }
+
+        .special-prime {
+            color: #fbbf24;
+            text-shadow: 0 0 20px rgba(251, 191, 36, 0.4);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(var(--glass-blur));
+            transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) backwards;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px rgba(139, 92, 246, 0.15);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .card-title {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--text-main);
+        }
+
+        .card-badge {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            color: var(--secondary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .card-body {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .formula {
+            margin: 0.5rem 0;
+            font-size: 1.1em;
+            color: var(--text-main);
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Loader */
+        .loader {
+            width: 48px;
+            height: 48px;
+            border: 5px solid #FFF;
+            border-bottom-color: var(--primary);
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+            display: none;
+        }
+
+        @keyframes rotation {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .prime-link {
+            color: var(--secondary);
+            cursor: pointer;
+            text-decoration: underline;
+            font-weight: bold;
+            transition: color 0.2s;
+        }
+
+        .prime-link:hover {
+            color: var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <button class="lang-switch" onclick="toggleLanguage()">English</button>
+        <h1 id="app-title">素数大百科</h1>
+        <div class="subtitle">Prime Number Encyclopedia & Analyzer</div>
+    </header>
+
+    <div class="input-container">
+        <input type="text" id="numInput" placeholder="Enter a number (e.g. 57, 8191)" autocomplete="off">
+        <button class="analyze-btn" id="analyze-btn" onclick="analyze()">診断</button>
+    </div>
+
+    <div id="loader" class="loader"></div>
+    <div id="result-status"></div>
+    <div id="cards-container" class="grid"></div>
+
+    <script>
+        // --- Language State & Resources ---
+        let currentLang = 'ja';
+
+        const STATIC_TEXT = {
+            title: { ja: '素数大百科', en: 'Prime Encyclopedia' },
+            analyzeBtn: { ja: '診断', en: 'Analyze' },
+            switchBtn: { ja: 'English', en: '日本語' }, // Label shows target language
+            placeholder: { ja: '数値を入力 (例: 57, 8191)', en: 'Enter a number (e.g. 57, 8191)' },
+            invalid: { ja: '無効な数値です', en: 'Invalid Number' },
+            positive: { ja: '正の整数のみ入力してください', en: 'Positive Integers Only' },
+            isPrime: { ja: 'は素数です', en: 'is Prime' },
+            isComposite: { ja: 'は合成数です', en: 'is Composite' },
+            grothendieck: { ja: 'グロタンディーク素数？', en: 'Grothendieck Prime?' },
+            error: { ja: '計算中にエラーが発生しました。', en: 'Error computing properties.' }
+        };
+
+        const PROPERTIES = [
+            { id: 'dersenne', name: { ja: 'メルセンヌ素数', en: 'Mersenne Prime' }, tex: 'M_n = 2^n - 1' },
+            { id: 'sophie', name: { ja: 'ソフィー・ジェルマン素数', en: 'Sophie Germain Prime' }, tex: '2p + 1 \\in \\mathbb{P}' },
+            { id: 'safe', name: { ja: '安全素数', en: 'Safe Prime' }, tex: '(p-1)/2 \\in \\mathbb{P}' },
+            { id: 'palindrome', name: { ja: '回文素数', en: 'Palindrome Prime' }, tex: 'p = \\text{reverse}(p)' },
+            { id: 'emirp', name: { ja: 'エマープ', en: 'Emirp' }, tex: '\\text{reverse}(p) \\in \\mathbb{P} \\land \\text{rev}(p) \\neq p' },
+            { id: 'pythagorean', name: { ja: 'ピタゴラス素数', en: 'Pythagorean Prime' }, tex: 'p \\equiv 1 \\pmod 4' },
+            { id: 'fermat', name: { ja: 'フェルマー素数', en: 'Fermat Prime' }, tex: 'F_n = 2^{2^n} + 1' },
+            { id: 'euler', name: { ja: 'オイラー素数 (生成式)', en: 'Euler Prime (Polynomial)' }, tex: 'p = n^2+n+41' },
+            { id: 'factorial', name: { ja: '階乗素数', en: 'Factorial Prime' }, tex: 'p = n! \\pm 1' },
+            { id: 'primorial', name: { ja: '素数階乗素数', en: 'Primorial Prime' }, tex: 'p = p_n\\# \\pm 1' },
+            { id: 'twin', name: { ja: '双子素数', en: 'Twin Prime' }, tex: 'p \\pm 2 \\in \\mathbb{P}' },
+            { id: 'cousin', name: { ja: 'いとこ素数', en: 'Cousin Prime' }, tex: 'p \\pm 4 \\in \\mathbb{P}' },
+            { id: 'sexy', name: { ja: 'セクシー素数', en: 'Sexy Prime' }, tex: 'p \\pm 6 \\in \\mathbb{P}' },
+            { id: 'super', name: { ja: 'スーパー素数', en: 'Super Prime' }, tex: 'p_n \\implies n \\in \\mathbb{P}' },
+            { id: 'chen', name: { ja: '陳素数', en: 'Chen Prime' }, tex: 'p+2 \\in \\mathbb{P} \\lor p+2 = q_1 q_2' },
+            { id: 'truncatable_l', name: { ja: '左切り捨て可能素数', en: 'Left-Truncatable Prime' }, tex: '\\forall k, p \\pmod{10^k} \\in \\mathbb{P}' },
+            { id: 'truncatable_r', name: { ja: '右切り捨て可能素数', en: 'Right-Truncatable Prime' }, tex: '\\lfloor p/10^k \\rfloor \\in \\mathbb{P}' },
+            { id: 'repunit', name: { ja: 'レピュニット素数', en: 'Repunit Prime' }, tex: 'R_n = \\frac{10^n-1}{9}' },
+            { id: 'wieferich', name: { ja: 'ヴィーヘリッヒ素数', en: 'Wieferich Prime' }, tex: '2^{p-1} \\equiv 1 \\pmod{p^2}' },
+            { id: 'grothendieck', name: { ja: 'グロタンディーク素数', en: 'Grothendieck Prime' }, tex: 'p = 57' },
+            { id: 'neighbors', name: { ja: '近傍の素数', en: 'Nearest Primes' }, tex: '' },
+        ];
+
+        let lastResults = []; // Store results for language toggling
+        let lastInputStr = ''; // Store input for status text toggling
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'ja' ? 'en' : 'ja';
+            updateStaticText();
+            // Re-render results if any
+            if (lastResults.length > 0 || document.getElementById('result-status').innerHTML !== '') {
+                // Simple way: re-analyze or re-render
+                // Since we store bilingual descriptions in results now, we just re-render.
+                // Status text also needs refresh.
+                updateStatusText();
+                renderCards(lastResults);
+            }
+        }
+
+        function updateStaticText() {
+            document.getElementById('app-title').textContent = STATIC_TEXT.title[currentLang];
+            document.getElementById('analyze-btn').textContent = STATIC_TEXT.analyzeBtn[currentLang];
+            document.querySelector('.lang-switch').textContent = STATIC_TEXT.switchBtn[currentLang];
+            document.getElementById('numInput').placeholder = STATIC_TEXT.placeholder[currentLang];
+        }
+
+        function updateStatusText() {
+            const resultStatus = document.getElementById('result-status');
+            if (resultStatus.innerHTML.includes('prime') || resultStatus.innerHTML.includes('素数')) {
+                // Determine checking state
+                // This is a bit hacky, better to store state.
+                // Let's rely on stored type.
+                if (lastInputStr === '57') {
+                    resultStatus.innerHTML = `<span class="special-prime">${STATIC_TEXT.grothendieck[currentLang]}</span>`;
+                    return;
+                }
+
+                // Try BigInt check again locally or store status type like 'prime', 'composite', 'invalid'
+                // Simplification for now: Re-generation in analyze() is safer but slow?
+                // Actually, re-calling analyze() is fast enough for <2^53 unless it's huge.
+                // But we have the calculated results.
+                // Let's check lastResults. If empty and input was valid, it's composite.
+                if (lastResults.length > 0 && lastResults[0].id === 'base') {
+                    // 57 case handled above mostly?
+                    // Ah for 57 we pushed 'grothendieck' and 'base'.
+                }
+            }
+        }
+
+        // --- BigInt Math Utilities ---
+
+        function power(base, exponent, modulus) {
+            let result = 1n;
+            base = base % modulus;
+            while (exponent > 0n) {
+                if (exponent % 2n === 1n) result = (result * base) % modulus;
+                exponent = exponent / 2n;
+                base = (base * base) % modulus;
+            }
+            return result;
+        }
+
+        function isPrime(n) {
+            if (n <= 1n) return false;
+            if (n <= 3n) return true;
+            if (n % 2n === 0n || n % 3n === 0n) return false;
+
+            let d = n - 1n;
+            let s = 0n;
+            while (d % 2n === 0n) {
+                d /= 2n;
+                s++;
+            }
+
+            const bases = [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n];
+            for (const a of bases) {
+                if (a >= n) break;
+                let x = power(a, d, n);
+                if (x === 1n || x === n - 1n) continue;
+                let composite = true;
+                for (let r = 1n; r < s; r++) {
+                    x = (x * x) % n;
+                    if (x === n - 1n) {
+                        composite = false;
+                        break;
+                    }
+                }
+                if (composite) return false;
+            }
+            return true;
+        }
+
+        function sqrtBigInt(n) {
+            if (n < 0n) throw 'Negative definition';
+            if (n < 2n) return n;
+            let x = n;
+            let y = (x + 1n) / 2n;
+            while (y < x) {
+                x = y;
+                y = (x + n / x) / 2n;
+            }
+            return x;
+        }
+
+        function isSemiprime(n) {
+            if (isPrime(n)) return false;
+            const limit = 10000n;
+            for (let i = 2n; i < limit; i++) {
+                if (n % i === 0n) {
+                    let cofactor = n / i;
+                    return isPrime(cofactor);
+                }
+            }
+            return false;
+        }
+
+        function getPrimeIndex(p) {
+            if (p > 10000000n) return -1;
+            let limit = Number(p);
+            let count = 0;
+            let sieve = new Uint8Array(limit + 1);
+            for (let i = 2; i <= limit; i++) {
+                if (sieve[i] === 0) {
+                    count++;
+                    if (i === limit) return count;
+                    for (let j = i * i; j <= limit; j += i) sieve[j] = 1;
+                }
+            }
+            return -1;
+        }
+
+        // --- Neighbor Primes ---
+        function getPrevPrime(n) {
+            if (n <= 2n) return null;
+            let curr = n - 1n;
+            // distinct previous
+            if (curr % 2n === 0n && curr > 2n) curr--;
+            while (curr >= 2n) {
+                if (isPrime(curr)) return curr;
+                curr -= 2n;
+                if (curr === 2n) return 2n;
+            }
+            return null;
+        }
+
+        function getNextPrime(n) {
+            let curr = n + 1n;
+            if (curr <= 2n) return 2n;
+            if (curr % 2n === 0n) curr++;
+            while (true) {
+                if (isPrime(curr)) return curr;
+                curr += 2n;
+            }
+        }
+
+        // --- Main Logic ---
+
+        async function analyze() {
+            const inputStr = document.getElementById('numInput').value.trim();
+            const resultStatus = document.getElementById('result-status');
+            const cardsContainer = document.getElementById('cards-container');
+            const loader = document.getElementById('loader');
+
+            resultStatus.innerHTML = '';
+            cardsContainer.innerHTML = '';
+            lastInputStr = inputStr;
+            lastResults = [];
+
+            if (!inputStr) return;
+
+            loader.style.display = 'inline-block';
+
+            await new Promise(r => setTimeout(r, 50));
+
+            try {
+                let N;
+                try {
+                    N = BigInt(inputStr);
+                } catch (e) {
+                    resultStatus.innerHTML = `<span class="not-prime">${STATIC_TEXT.invalid[currentLang]}</span>`; // Needs dynamic update? We'll refresh on verify
+                    lastStatusType = 'invalid';
+                    loader.style.display = 'none';
+                    return;
+                }
+
+                if (N < 0n) {
+                    resultStatus.innerHTML = `<span class="not-prime">${STATIC_TEXT.positive[currentLang]}</span>`;
+                    lastStatusType = 'invalid';
+                    loader.style.display = 'none';
+                    return;
+                }
+
+                const results = [];
+
+                // 0. Special Case: 57
+                if (N === 57n) {
+                    lastStatusState = 'grothendieck';
+                    // We render status in renderCards or here immediately?
+                    // Render here
+                    resultStatus.innerHTML = `<span class="special-prime">${STATIC_TEXT.grothendieck[currentLang]}</span>`;
+
+                    results.push({
+                        id: 'grothendieck',
+                        valid: true,
+                        desc: {
+                            ja: "数学的ジョーク: アレクサンドル・グロタンディークが素数の例として57を挙げたことに由来。",
+                            en: "Mathematical joke: Alexander Grothendieck supposedly picked 57 as a prime example."
+                        }
+                    });
+                    results.push({
+                        id: 'base',
+                        title: { ja: '素数判定', en: 'Primality' },
+                        valid: false,
+                        desc: { ja: '57 = 3 × 19 (合成数)', en: '57 = 3 × 19 (Composite)' }
+                    });
+                } else if (isPrime(N)) {
+                    lastStatusState = 'prime';
+                    resultStatus.innerHTML = `<span class="is-prime">${inputStr} ${STATIC_TEXT.isPrime[currentLang]}</span>`;
+
+                    const nVal = N;
+                    const nStr = inputStr;
+
+                    // 1. Mersenne
+                    let m = nVal + 1n;
+                    if ((m & (m - 1n)) === 0n) {
+                        let pow = 0n;
+                        let temp = m;
+                        while (temp > 1n) { temp >>= 1n; pow++; }
+                        results.push({ id: 'dersenne', valid: true, desc: { ja: `2^{${pow}} - 1`, en: `2^{${pow}} - 1` } });
+                    }
+
+                    // 2. Sophie Germain
+                    if (isPrime(2n * nVal + 1n)) {
+                        results.push({
+                            id: 'sophie', valid: true, desc: {
+                                ja: `2 × ${nVal} + 1 = ${2n * nVal + 1n} も素数`,
+                                en: `2 × ${nVal} + 1 = ${2n * nVal + 1n} is prime`
+                            }
+                        });
+                    }
+
+                    // 3. Safe
+                    if (isPrime((nVal - 1n) / 2n)) {
+                        results.push({
+                            id: 'safe', valid: true, desc: {
+                                ja: `(${nVal} - 1)/2 = ${(nVal - 1n) / 2n} も素数`,
+                                en: `(${nVal} - 1)/2 = ${(nVal - 1n) / 2n} is prime`
+                            }
+                        });
+                    }
+
+                    // 4. Palindrome
+                    const revStr = nStr.split('').reverse().join('');
+                    if (nStr === revStr) {
+                        results.push({
+                            id: 'palindrome', valid: true, desc: {
+                                ja: `${nStr} は逆から読んでも同じ`,
+                                en: `${nStr} reads same backwards`
+                            }
+                        });
+                    }
+
+                    // 5. Emirp
+                    if (nStr !== revStr && isPrime(BigInt(revStr))) {
+                        results.push({
+                            id: 'emirp', valid: true, desc: {
+                                ja: `逆さにした ${revStr} も素数`,
+                                en: `Reverse ${revStr} is also prime`
+                            }
+                        });
+                    }
+
+                    // 6. Pythagorean
+                    if (nVal % 4n === 1n) {
+                        results.push({
+                            id: 'pythagorean', valid: true, desc: {
+                                ja: `${nVal} ≡ 1 (mod 4)`,
+                                en: `${nVal} ≡ 1 (mod 4)`
+                            }
+                        });
+                    }
+
+                    // 7. Fermat
+                    let f = nVal - 1n;
+                    if ((f & (f - 1n)) === 0n) {
+                        let k = 0n; let temp = f; while (temp > 1n) { temp >>= 1n; k++; }
+                        if ((k & (k - 1n)) === 0n) {
+                            results.push({
+                                id: 'fermat', valid: true, desc: {
+                                    ja: `F_${Math.log2(Number(k))}`,
+                                    en: `F_${Math.log2(Number(k))}`
+                                }
+                            });
+                        }
+                    }
+
+                    // 8. Euler
+                    let d = 4n * nVal - 163n;
+                    if (d >= 0n) {
+                        let s = sqrtBigInt(d);
+                        if (s * s === d) {
+                            let n_euler = (s - 1n) / 2n;
+                            results.push({
+                                id: 'euler', valid: true, desc: {
+                                    ja: `生成値 n=${n_euler}`,
+                                    en: `Generated by n=${n_euler}`
+                                }
+                            });
+                        }
+                    }
+
+                    // 9. Factorial
+                    let fact = 1n; let i = 1n;
+                    while (true) {
+                        fact *= i;
+                        if (fact > nVal + 1n) break;
+                        if (fact === nVal - 1n) {
+                            results.push({ id: 'factorial', valid: true, desc: { ja: `${i}! + 1`, en: `${i}! + 1` } });
+                            break;
+                        }
+                        if (fact === nVal + 1n) {
+                            results.push({ id: 'factorial', valid: true, desc: { ja: `${i}! - 1`, en: `${i}! - 1` } });
+                            break;
+                        }
+                        i++;
+                        if (i > 200n) break;
+                    }
+
+                    // 10. Primorial
+                    let primorial = 1n;
+                    const smallPrimes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71];
+                    for (let sp of smallPrimes) {
+                        primorial *= BigInt(sp);
+                        if (primorial === nVal - 1n) results.push({ id: 'primorial', valid: true, desc: { ja: `${sp}# + 1`, en: `${sp}# + 1` } });
+                        if (primorial === nVal + 1n) results.push({ id: 'primorial', valid: true, desc: { ja: `${sp}# - 1`, en: `${sp}# - 1` } });
+                        if (primorial > nVal + 1n) break;
+                    }
+
+                    // 11. Twin
+                    if (isPrime(nVal + 2n) || isPrime(nVal - 2n)) {
+                        let msgJa = [], msgEn = [];
+                        if (isPrime(nVal + 2n)) { msgJa.push(`${nVal + 2n} とのペア(小さい方)`); msgEn.push(`Smaller of pair with ${nVal + 2n}`); }
+                        if (isPrime(nVal - 2n)) { msgJa.push(`${nVal - 2n} とのペア(大きい方)`); msgEn.push(`Larger of pair with ${nVal - 2n}`); }
+                        results.push({ id: 'twin', valid: true, desc: { ja: msgJa.join('<br>'), en: msgEn.join('<br>') } });
+                    }
+
+                    // 12. Cousin (+/- 4)
+                    if (isPrime(nVal + 4n) || isPrime(nVal - 4n)) {
+                        let msgJa = [], msgEn = [];
+                        if (isPrime(nVal + 4n)) { msgJa.push(`${nVal + 4n} とのペア(小さい方)`); msgEn.push(`Smaller of pair with ${nVal + 4n}`); }
+                        if (isPrime(nVal - 4n)) { msgJa.push(`${nVal - 4n} とのペア(大きい方)`); msgEn.push(`Larger of pair with ${nVal - 4n}`); }
+                        results.push({ id: 'cousin', valid: true, desc: { ja: msgJa.join('<br>'), en: msgEn.join('<br>') } });
+                    }
+
+                    // 13. Sexy (+/- 6)
+                    if (isPrime(nVal + 6n) || isPrime(nVal - 6n)) {
+                        let msgJa = [], msgEn = [];
+                        if (isPrime(nVal + 6n)) { msgJa.push(`${nVal + 6n} とのペア(小さい方)`); msgEn.push(`Smaller of pair with ${nVal + 6n}`); }
+                        if (isPrime(nVal - 6n)) { msgJa.push(`${nVal - 6n} とのペア(大きい方)`); msgEn.push(`Larger of pair with ${nVal - 6n}`); }
+                        results.push({ id: 'sexy', valid: true, desc: { ja: msgJa.join('<br>'), en: msgEn.join('<br>') } });
+                    }
+
+                    // 14. Triplet / Quadruplet (Pattern matching)
+                    let cJa = [], cEn = [];
+
+                    if (isPrime(nVal + 2n) && isPrime(nVal + 6n) && isPrime(nVal + 8n)) {
+                        cJa.push(`四つ子素数 {${nVal}, ${nVal + 2n}, ${nVal + 6n}, ${nVal + 8n}} の1番目`);
+                        cEn.push(`1st of Quadruplet {${nVal}, ${nVal + 2n}, ${nVal + 6n}, ${nVal + 8n}}`);
+                    }
+                    if (isPrime(nVal - 2n) && isPrime(nVal + 4n) && isPrime(nVal + 6n)) {
+                        cJa.push(`四つ子素数 {${nVal - 2n}, ${nVal}, ${nVal + 4n}, ${nVal + 6n}} の2番目`);
+                        cEn.push(`2nd of Quadruplet {${nVal - 2n}, ${nVal}, ${nVal + 4n}, ${nVal + 6n}}`);
+                    }
+                    if (isPrime(nVal - 6n) && isPrime(nVal - 4n) && isPrime(nVal + 2n)) {
+                        cJa.push(`四つ子素数 {${nVal - 6n}, ${nVal - 4n}, ${nVal}, ${nVal + 2n}} の3番目`);
+                        cEn.push(`3rd of Quadruplet {${nVal - 6n}, ${nVal - 4n}, ${nVal}, ${nVal + 2n}}`);
+                    }
+                    if (isPrime(nVal - 8n) && isPrime(nVal - 6n) && isPrime(nVal - 2n)) {
+                        cJa.push(`四つ子素数 {${nVal - 8n}, ${nVal - 6n}, ${nVal - 2n}, ${nVal}} の4番目`);
+                        cEn.push(`4th of Quadruplet {${nVal - 8n}, ${nVal - 6n}, ${nVal - 2n}, ${nVal}}`);
+                    }
+
+                    if (isPrime(nVal + 2n) && isPrime(nVal + 6n)) {
+                        cJa.push(`三つ子素数(Type A) {${nVal}, ${nVal + 2n}, ${nVal + 6n}} の1番目`);
+                        cEn.push(`1st of Triplet A {${nVal}, ${nVal + 2n}, ${nVal + 6n}}`);
+                    }
+                    if (isPrime(nVal - 2n) && isPrime(nVal + 4n)) {
+                        cJa.push(`三つ子素数(Type A) {${nVal - 2n}, ${nVal}, ${nVal + 4n}} の2番目`);
+                        cEn.push(`2nd of Triplet A {${nVal - 2n}, ${nVal}, ${nVal + 4n}}`);
+                    }
+                    if (isPrime(nVal - 6n) && isPrime(nVal - 4n)) {
+                        cJa.push(`三つ子素数(Type A) {${nVal - 6n}, ${nVal - 4n}, ${nVal}} の3番目`);
+                        cEn.push(`3rd of Triplet A {${nVal - 6n}, ${nVal - 4n}, ${nVal}}`);
+                    }
+
+                    if (isPrime(nVal + 4n) && isPrime(nVal + 6n)) {
+                        cJa.push(`三つ子素数(Type B) {${nVal}, ${nVal + 4n}, ${nVal + 6n}} の1番目`);
+                        cEn.push(`1st of Triplet B {${nVal}, ${nVal + 4n}, ${nVal + 6n}}`);
+                    }
+                    if (isPrime(nVal - 4n) && isPrime(nVal + 2n)) {
+                        cJa.push(`三つ子素数(Type B) {${nVal - 4n}, ${nVal}, ${nVal + 2n}} の2番目`);
+                        cEn.push(`2nd of Triplet B {${nVal - 4n}, ${nVal}, ${nVal + 2n}}`);
+                    }
+                    if (isPrime(nVal - 6n) && isPrime(nVal - 2n)) {
+                        cJa.push(`三つ子素数(Type B) {${nVal - 6n}, ${nVal - 2n}, ${nVal}} の3番目`);
+                        cEn.push(`3rd of Triplet B {${nVal - 6n}, ${nVal - 2n}, ${nVal}}`);
+                    }
+
+                    if (cJa.length > 0) {
+                        results.push({ id: 'triplet', title: 'Prime Constellation', valid: true, desc: { ja: cJa.join('<br>'), en: cEn.join('<br>') } });
+                    }
+
+                    // 15. Super Prime
+                    if (nVal < 10000000n) {
+                        let idx = getPrimeIndex(nVal);
+                        if (idx !== -1 && isPrime(BigInt(idx))) {
+                            results.push({
+                                id: 'super', valid: true, desc: {
+                                    ja: `${idx}番目の素数 (素数番目の素数)`,
+                                    en: `Index ${idx} is prime`
+                                }
+                            });
+                        }
+                    }
+
+                    // 16. Chen
+                    if (isPrime(nVal + 2n) || isSemiprime(nVal + 2n)) {
+                        results.push({
+                            id: 'chen', valid: true, desc: {
+                                ja: `${nVal}+2 が素数または半素数`,
+                                en: `${nVal}+2 is prime/semiprime`
+                            }
+                        });
+                    }
+
+                    // 17. Truncatable
+                    // Left
+                    let leftT = true;
+                    let tempS = nStr;
+                    if (tempS.indexOf('0') !== -1) leftT = false;
+                    else {
+                        for (let j = 1; j < tempS.length; j++) {
+                            if (!isPrime(BigInt(tempS.substring(j)))) { leftT = false; break; }
+                        }
+                    }
+                    if (leftT && nStr.length > 1) results.push({
+                        id: 'truncatable_l', valid: true, desc: {
+                            ja: '左側を切り捨てても素数',
+                            en: 'Left-truncatable'
+                        }
+                    });
+
+                    // Right
+                    let rightT = true;
+                    tempS = nStr;
+                    if (tempS.indexOf('0') !== -1) rightT = false;
+                    else {
+                        for (let j = 1; j < tempS.length; j++) {
+                            if (!isPrime(BigInt(tempS.substring(0, tempS.length - j)))) { rightT = false; break; }
+                        }
+                    }
+                    if (rightT && nStr.length > 1) results.push({
+                        id: 'truncatable_r', valid: true, desc: {
+                            ja: '右側を切り捨てても素数',
+                            en: 'Right-truncatable'
+                        }
+                    });
+
+                    // 18. Repunit
+                    if (/^1+$/.test(nStr)) {
+                        results.push({ id: 'repunit', valid: true, desc: { ja: `R_${nStr.length}`, en: `R_${nStr.length}` } });
+                    }
+
+                    // 19. Wieferich
+                    if (nVal === 1093n || nVal === 3511n) {
+                        results.push({
+                            id: 'wieferich', valid: true, desc: {
+                                ja: '無限に存在するかは未解決',
+                                en: 'Unknown if infinite exist'
+                            }
+                        });
+                    } else {
+                        let p2 = nVal * nVal;
+                        let res = power(2n, nVal - 1n, p2);
+                        if (res === 1n) {
+                            results.push({
+                                id: 'wieferich', valid: true, desc: {
+                                    ja: '条件を満たしています! (稀な素数)',
+                                    en: 'Conditions met! (Rare)'
+                                }
+                            });
+                        }
+                    }
+
+                } else {
+                    lastStatusState = 'composite';
+                    resultStatus.innerHTML = `<span class="not-prime">${inputStr} ${STATIC_TEXT.isComposite[currentLang]}</span>`;
+                }
+
+                // --- Calculate Neighbors (For ALL valid inputs) ---
+                // Added here so it appears for Prime, Composite, and 57
+                const prevP = getPrevPrime(N);
+                const nextP = getNextPrime(N);
+
+                let neighborDescJa = [];
+                let neighborDescEn = [];
+
+                if (prevP !== null) {
+                    neighborDescJa.push(`直前の素数: <span class="prime-link" onclick="setInputAndAnalyze('${prevP}')">${prevP}</span>`);
+                    neighborDescEn.push(`Previous Prime: <span class="prime-link" onclick="setInputAndAnalyze('${prevP}')">${prevP}</span>`);
+                }
+                neighborDescJa.push(`直後の素数: <span class="prime-link" onclick="setInputAndAnalyze('${nextP}')">${nextP}</span>`);
+                neighborDescEn.push(`Next Prime: <span class="prime-link" onclick="setInputAndAnalyze('${nextP}')">${nextP}</span>`);
+
+                results.push({
+                    id: 'neighbors',
+                    valid: true,
+                    desc: {
+                        ja: neighborDescJa.join('<br>'),
+                        en: neighborDescEn.join('<br>')
+                    }
+                });
+
+                lastResults = results;
+                renderCards(results);
+
+            } catch (err) {
+                console.error(err);
+                resultStatus.innerHTML = STATIC_TEXT.error[currentLang];
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+
+        // Globals for status state reconstruction
+        let lastStatusState = ''; // 'prime', 'composite', 'invalid', 'grothendieck'
+
+        function renderCards(results) {
+            const container = document.getElementById('cards-container');
+            const definitions = PROPERTIES;
+
+            // Re-render status if needed (for language toggle)
+            const resultStatus = document.getElementById('result-status');
+            if (lastStatusState === 'prime') {
+                resultStatus.innerHTML = `<span class="is-prime">${lastInputStr} ${STATIC_TEXT.isPrime[currentLang]}</span>`;
+            } else if (lastStatusState === 'composite') {
+                resultStatus.innerHTML = `<span class="not-prime">${lastInputStr} ${STATIC_TEXT.isComposite[currentLang]}</span>`;
+            } else if (lastStatusState === 'grothendieck') {
+                resultStatus.innerHTML = `<span class="special-prime">${STATIC_TEXT.grothendieck[currentLang]}</span>`;
+            }
+
+            const resultMap = new Map(results.map(r => [r.id, r]));
+            container.innerHTML = '';
+
+            definitions.forEach((def, index) => {
+                const result = resultMap.get(def.id);
+                if (result) {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.style.animationDelay = `${index * 50}ms`;
+
+                    // Handle title translation if stored as object, else fallback to PROPERTIES
+                    // For Base (Primality), title is in result
+                    let title = def.name[currentLang];
+                    if (result.title && result.title[currentLang]) title = result.title[currentLang];
+
+                    let description = result.desc[currentLang] || result.desc; // Fallback
+
+                    card.innerHTML = `
+                        <div class="card-header">
+                            <span class="card-title">${title}</span>
+                            <span class="card-badge">YES</span>
+                        </div>
+                        ${def.tex ? `<div class="formula" id="tex-${def.id}"></div>` : ''}
+                        <div class="card-body">${description}</div>
+                    `;
+
+                    container.appendChild(card);
+
+                    if (def.tex) {
+                        katex.render(def.tex, document.getElementById(`tex-${def.id}`), {
+                            throwOnError: false,
+                            displayMode: false,
+                            color: '#e2e8f0'
+                        });
+                    }
+                }
+            });
+        }
+
+        document.getElementById('numInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') analyze();
+        });
+
+        function setInputAndAnalyze(val) {
+            document.getElementById('numInput').value = val;
+            analyze();
+        }
+
+    </script>
+</body>
+
+</html>
