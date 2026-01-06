@@ -311,10 +311,64 @@
         .prime-link:hover {
             color: var(--primary);
         }
+
+        /* Ulam Spiral Background */
+        #ulam-spiral {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        #ulam-marker {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            background-color: #39ff14;
+            /* Neon Green */
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: -1;
+            /* Same as canvas but DOM element stacks on top */
+            transform: translate(-50%, -50%);
+            display: none;
+            transition: top 0.5s ease-out, left 0.5s ease-out;
+            /* Smooth movement */
+        }
+
+        .aura-effect {
+            box-shadow: 0 0 15px #39ff14, 0 0 30px #39ff14;
+            animation: pulse-aura 2s infinite;
+        }
+
+        @keyframes pulse-aura {
+            0% {
+                box-shadow: 0 0 15px #39ff14, 0 0 30px #39ff14;
+                transform: translate(-50%, -50%) scale(1);
+            }
+
+            50% {
+                box-shadow: 0 0 25px #39ff14, 0 0 50px #39ff14, 0 0 80px rgba(57, 255, 20, 0.5);
+                transform: translate(-50%, -50%) scale(1.5);
+            }
+
+            100% {
+                box-shadow: 0 0 15px #39ff14, 0 0 30px #39ff14;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
     </style>
 </head>
 
+</head>
+
 <body>
+    <canvas id="ulam-spiral"></canvas>
+    <div id="ulam-marker"></div>
 
     <header>
         <button class="lang-switch" onclick="toggleLanguage()">English</button>
@@ -368,6 +422,7 @@
             { id: 'truncatable_r', name: { ja: '右切り捨て可能素数', en: 'Right-Truncatable Prime' }, tex: '\\lfloor p/10^k \\rfloor \\in \\mathbb{P}' },
             { id: 'repunit', name: { ja: 'レピュニット素数', en: 'Repunit Prime' }, tex: 'R_n = \\frac{10^n-1}{9}' },
             { id: 'wieferich', name: { ja: 'ヴィーヘリッヒ素数', en: 'Wieferich Prime' }, tex: '2^{p-1} \\equiv 1 \\pmod{p^2}' },
+            { id: 'rank', name: { ja: '素数の番目', en: 'Prime Rank' }, tex: '\\pi(x)' },
             { id: 'grothendieck', name: { ja: 'グロタンディーク素数', en: 'Grothendieck Prime' }, tex: 'p = 57' },
             { id: 'neighbors', name: { ja: '近傍の素数', en: 'Nearest Primes' }, tex: '' },
         ];
@@ -405,18 +460,14 @@
                     resultStatus.innerHTML = `<span class="special-prime">${STATIC_TEXT.grothendieck[currentLang]}</span>`;
                     return;
                 }
-
-                // Try BigInt check again locally or store status type like 'prime', 'composite', 'invalid'
-                // Simplification for now: Re-generation in analyze() is safer but slow?
-                // Actually, re-calling analyze() is fast enough for <2^53 unless it's huge.
-                // But we have the calculated results.
-                // Let's check lastResults. If empty and input was valid, it's composite.
-                if (lastResults.length > 0 && lastResults[0].id === 'base') {
-                    // 57 case handled above mostly?
-                    // Ah for 57 we pushed 'grothendieck' and 'base'.
-                }
             }
         }
+
+        function formatNumber(str) {
+            return str.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        }
+
+        // --- BigInt Math Utilities ---
 
         // --- BigInt Math Utilities ---
 
@@ -586,10 +637,31 @@
                     });
                 } else if (isPrime(N)) {
                     lastStatusState = 'prime';
-                    resultStatus.innerHTML = `<span class="is-prime">${inputStr} ${STATIC_TEXT.isPrime[currentLang]}</span>`;
+                    resultStatus.innerHTML = `<span class="is-prime">${formatNumber(inputStr)} ${STATIC_TEXT.isPrime[currentLang]}</span>`;
 
                     const nVal = N;
                     const nStr = inputStr;
+
+                    // 0. Prime Rank (Index)
+                    // limit 10^7 due to sieve
+                    if (nVal <= 10000000n) {
+                        const idx = getPrimeIndex(nVal);
+                        if (idx !== -1) {
+                            const suffix = (n) => {
+                                const s = ["th", "st", "nd", "rd"];
+                                const v = n % 100;
+                                return n + (s[(v - 20) % 10] || s[v] || s[0]);
+                            };
+                            results.push({
+                                id: 'rank',
+                                valid: true,
+                                desc: {
+                                    ja: `${nVal} は ${idx} 番目の素数です`,
+                                    en: `${nVal} is the ${suffix(idx)} prime`
+                                }
+                            });
+                        }
+                    }
 
                     // 1. Mersenne
                     let m = nVal + 1n;
@@ -865,7 +937,7 @@
 
                 } else {
                     lastStatusState = 'composite';
-                    resultStatus.innerHTML = `<span class="not-prime">${inputStr} ${STATIC_TEXT.isComposite[currentLang]}</span>`;
+                    resultStatus.innerHTML = `<span class="not-prime">${formatNumber(inputStr)} ${STATIC_TEXT.isComposite[currentLang]}</span>`;
                 }
 
                 // --- Calculate Neighbors (For ALL valid inputs) ---
@@ -895,6 +967,11 @@
                 lastResults = results;
                 renderCards(results);
 
+                // Highlight on Ulam Spiral
+                // Check if prime for aura
+                const isPrimeResult = (lastStatusState === 'prime' || lastStatusState === 'grothendieck');
+                highlightUlamVal(N, isPrimeResult);
+
             } catch (err) {
                 console.error(err);
                 resultStatus.innerHTML = STATIC_TEXT.error[currentLang];
@@ -913,9 +990,9 @@
             // Re-render status if needed (for language toggle)
             const resultStatus = document.getElementById('result-status');
             if (lastStatusState === 'prime') {
-                resultStatus.innerHTML = `<span class="is-prime">${lastInputStr} ${STATIC_TEXT.isPrime[currentLang]}</span>`;
+                resultStatus.innerHTML = `<span class="is-prime">${formatNumber(lastInputStr)} ${STATIC_TEXT.isPrime[currentLang]}</span>`;
             } else if (lastStatusState === 'composite') {
-                resultStatus.innerHTML = `<span class="not-prime">${lastInputStr} ${STATIC_TEXT.isComposite[currentLang]}</span>`;
+                resultStatus.innerHTML = `<span class="not-prime">${formatNumber(lastInputStr)} ${STATIC_TEXT.isComposite[currentLang]}</span>`;
             } else if (lastStatusState === 'grothendieck') {
                 resultStatus.innerHTML = `<span class="special-prime">${STATIC_TEXT.grothendieck[currentLang]}</span>`;
             }
@@ -967,6 +1044,156 @@
             document.getElementById('numInput').value = val;
             analyze();
         }
+
+        // --- Ulam Spiral Logic ---
+        const canvas = document.getElementById('ulam-spiral');
+        const ctx = canvas.getContext('2d');
+        let centerX, centerY;
+        let maxVisiblePoints = 0;
+        const STEP_SIZE = 5; // Increased from 4 for better spacing
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            centerX = Math.floor(canvas.width / 2);
+            centerY = Math.floor(canvas.height / 2);
+
+            // Calculate max points needed to cover screen approximately
+            // Area = w * h. Point area ~ STEP_SIZE^2. 
+            // Spiral approx: r = sqrt(n). dist = STEP_SIZE * sqrt(n)/2 ? No.
+            // Simplified: Max radius needed is corner distance.
+            const maxR = Math.sqrt(centerX * centerX + centerY * centerY);
+            const turns = Math.ceil(maxR / STEP_SIZE);
+            // Max n is roughly (2*turns)^2
+            maxVisiblePoints = (2 * turns + 1) ** 2;
+
+            drawUlamSpiral();
+
+            // Re-highlight if input exists
+            if (lastInputStr) {
+                try {
+                    const B = BigInt(lastInputStr);
+                    highlightUlamVal(B, isPrime(B) || B === 57n);
+                } catch (e) { }
+            }
+        }
+
+        // Cache primes to avoid re-calc on resize?
+        // Actually isPrime is fast enough for ~100k-500k calls once.
+        // But better to cache if resizing often? optimizing for simplicity first.
+
+        function drawUlamSpiral() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(100, 200, 255, 0.4)'; // Increased opacity for better visibility
+
+            let x = centerX;
+            let y = centerY;
+
+            let run = 1;      // Current segment length
+            let runLeft = 1;  // Steps left in current segment
+            let turnCount = 0; // Turns taken (increments run every 2 turns)
+            let dir = 0;      // 0:Right, 1:Up, 2:Left, 3:Down
+
+            // Directions: dx, dy
+            const DX = [STEP_SIZE, 0, -STEP_SIZE, 0];
+            const DY = [0, -STEP_SIZE, 0, STEP_SIZE];
+
+            // n=1 is center. usually 1 is not prime.
+            // We loop n from 1 to maxVisiblePoints
+            let n = 1;
+
+            // Optimization: batch fillRect or use ImageData?
+            // fillRect is easiest for logic.
+
+            ctx.beginPath(); // For optimization? No, fillRect is standalone.
+
+            while (n <= maxVisiblePoints) {
+                // Check Bounds (optimization: don't draw if off screen)
+                if (x >= 0 && x <= canvas.width && y >= 0 && y <= canvas.height) {
+                    // Check Prime
+                    // Note: isPrime takes BigInt. For drawing loop, n is Number.
+                    // We can use a faster small sieve for display?
+                    // Or just BigInt(n).
+                    // For < 10^6, Miller-Rabin overhead is slight.
+                    // Let's assume n is small enough for Number logic, but we use isPrime
+                    if (isPrime(BigInt(n))) {
+                        ctx.fillRect(x - 1, y - 1, 2, 2);
+                    }
+                }
+
+                // Move
+                x += DX[dir];
+                y += DY[dir];
+                n++;
+
+                runLeft--;
+                if (runLeft === 0) {
+                    // Turn
+                    dir = (dir + 1) % 4;
+                    turnCount++;
+                    if (turnCount % 2 === 0) {
+                        run++;
+                    }
+                    runLeft = run;
+                }
+            }
+        }
+
+        function highlightUlamVal(bigN, isPrimeVal) {
+            const marker = document.getElementById('ulam-marker');
+
+            if (bigN <= 0n || bigN > BigInt(maxVisiblePoints)) {
+                marker.style.display = 'none';
+                return;
+            }
+
+            const n = Number(bigN);
+
+            // Calculate coords for n
+            let x = centerX;
+            let y = centerY;
+
+            let run = 1;
+            let runLeft = 1;
+            let turnCount = 0;
+            let dir = 0;
+            const DX = [STEP_SIZE, 0, -STEP_SIZE, 0];
+            const DY = [0, -STEP_SIZE, 0, STEP_SIZE];
+
+            // Start at 1
+            for (let i = 1; i < n; i++) {
+                x += DX[dir];
+                y += DY[dir];
+                runLeft--;
+                if (runLeft === 0) {
+                    dir = (dir + 1) % 4;
+                    turnCount++;
+                    if (turnCount % 2 === 0) run++;
+                    runLeft = run;
+                }
+            }
+
+            // Update Marker (DOM)
+            marker.style.display = 'block';
+            marker.style.left = x + 'px';
+            marker.style.top = y + 'px';
+
+            if (isPrimeVal) {
+                marker.classList.add('aura-effect');
+                marker.style.backgroundColor = '#39ff14';
+            } else {
+                marker.classList.remove('aura-effect');
+                marker.style.backgroundColor = '#f43f5e'; // Reddish for non-prime
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            // Debounce?
+            resizeCanvas();
+        });
+
+        // Init
+        resizeCanvas();
 
     </script>
 </body>
